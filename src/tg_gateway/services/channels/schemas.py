@@ -24,6 +24,13 @@ class ChannelSendIn(BaseModel):
 
     channel_id: str = Field(..., description="Channel to send to")
     text: str = Field(..., description="Message text")
+    topic_id: int | None = Field(None, description="Forum topic to send into")
+
+
+class TopicIn(BaseModel):
+    """Open a forum topic: one per discussion"""
+
+    title: str = Field(..., min_length=1, max_length=128, description="Topic title")
 
 
 class ChannelOut(BaseModel):

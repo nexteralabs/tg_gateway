@@ -15,7 +15,6 @@ async def create_prompt(
     text: str,
     media_url: str | None,
     options: list[str] | None,
-    allow_text: bool,
     callback_url: str | None,
     correlation_id: str | None,
     ttl_sec: int | None,
@@ -33,9 +32,9 @@ async def create_prompt(
     row = await fetchone(
         aconn,
         """
-        INSERT INTO prompts (id, chat_id, text, media_url, options, allow_text, callback_url,
+        INSERT INTO prompts (id, chat_id, text, media_url, options, callback_url,
                              correlation_id, state, expires_at)
-        VALUES (%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s)
+        VALUES (%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s)
         RETURNING *
     """,
         temp_id,
@@ -43,7 +42,6 @@ async def create_prompt(
         text,
         media_url,
         json.dumps(options or []),
-        allow_text,
         callback_url,
         correlation_id,
         PENDING,

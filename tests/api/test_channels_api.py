@@ -224,3 +224,22 @@ class TestDeleteChannel:
             resp = await client.delete("/channels/my-channel")
         assert resp.status_code == 200
         assert "my-channel" in resp.json()["status"]
+
+
+class TestTopics:
+    async def test_topic_route_returns_the_topic_id(self, client):
+        with patch(
+            "tg_gateway.services.channels.service.create_topic", new=AsyncMock(return_value=77)
+        ) as create:
+            resp = await client.post("/channels/support-bot/topics", json={"title": "Order 1234: refund question"})
+        assert resp.status_code == 200
+        assert resp.json() == {"topic_id": 77}
+        create.assert_awaited_once_with("support-bot", "Order 1234: refund question")
+
+    async def test_send_passes_the_topic(self, client):
+        with patch(
+            "tg_gateway.services.channels.service.send_to_channel", new=AsyncMock()
+        ) as send:
+            resp = await client.post("/send", json={"channel_id": "support-bot", "text": "hi", "topic_id": 77})
+        assert resp.status_code == 200
+        send.assert_awaited_once_with("support-bot", "hi", 77)

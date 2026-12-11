@@ -29,7 +29,7 @@ async def test_create_and_post_prompt_returns_telegram_message_id():
     ):
         prompt_id, row = await service.create_and_post_prompt(
             chat_id=None, channel_id="c", text="hi", media_path=None, media_url=None,
-            options=["A"], allow_text=False, callback_url=None, correlation_id=None,
+            options=["A"], callback_url=None, correlation_id=None,
             ttl_sec=60,
         )
 
