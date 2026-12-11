@@ -11,12 +11,12 @@ async def create_and_post_prompt(
     media_path: str | None,
     media_url: str | None,
     options: list[str],
-    allow_text: bool,
     callback_url: str | None,
     correlation_id: str | None,
     ttl_sec: int,
     media_file=None,  # Can be UploadFile object
     channel_id: str | None = None,  # NEW parameter
+    topic_id: int | None = None,  # forum topic of the discussion
 ) -> tuple[str, dict]:
     """
     Create prompt in DB and post to Telegram.
@@ -80,7 +80,6 @@ async def create_and_post_prompt(
             text=text,
             media_url=str(media_url) if media_url else media_path,
             options=options,
-            allow_text=allow_text,
             callback_url=str(callback_url) if callback_url else None,
             correlation_id=correlation_id,
             ttl_sec=ttl_sec,
@@ -88,7 +87,7 @@ async def create_and_post_prompt(
 
     # Post to Telegram using channel's bot
     message_id = await post_prompt_to_chat(
-        prompt_id, text, media_to_send, options, target_chat, bot_token
+        prompt_id, text, media_to_send, options, target_chat, bot_token, topic_id
     )
 
     # The row was read at INSERT time, before the Telegram message existed, so its

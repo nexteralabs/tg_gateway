@@ -14,16 +14,29 @@ from . import models
 logger = logging.getLogger(__name__)
 
 
-async def send_to_channel(channel_id: str, text: str) -> None:
-    """Send message to channel (bot is looked up internally)"""
+async def _channel(channel_id: str) -> dict:
     async for conn in get_conn():
         channel = await models.get_channel(conn, channel_id)
-
     if not channel:
         raise ValueError(f"Channel {channel_id} not registered")
+    return channel
 
+
+async def send_to_channel(channel_id: str, text: str, topic_id: int | None = None) -> None:
+    """Send message to channel, in a forum topic when topic_id is given (bot is looked up internally)"""
+    channel = await _channel(channel_id)
     bot = await get_bot_by_token(channel["bot_token"])
-    await bot.send_message(chat_id=channel["telegram_chat_id"], text=text)
+    await bot.send_message(
+        chat_id=channel["telegram_chat_id"], text=text, message_thread_id=topic_id
+    )
+
+
+async def create_topic(channel_id: str, title: str) -> int:
+    """Open a forum topic in the channel's chat (a supergroup with topics): one per discussion."""
+    channel = await _channel(channel_id)
+    bot = await get_bot_by_token(channel["bot_token"])
+    topic = await bot.create_forum_topic(chat_id=channel["telegram_chat_id"], name=title)
+    return topic.message_thread_id
 
 
 async def forward_to_callback(channel: dict, message_event: dict) -> bool:

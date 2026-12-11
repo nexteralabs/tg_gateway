@@ -52,8 +52,17 @@ async def register_channel(data: schemas.ChannelRegisterIn):
 async def send_message(data: schemas.ChannelSendIn):
     """Send message via channel's bot"""
     try:
-        await service.send_to_channel(data.channel_id, data.text)
+        await service.send_to_channel(data.channel_id, data.text, data.topic_id)
         return {"status": "sent"}
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.post("/channels/{channel_id}/topics")
+async def create_topic(channel_id: str, data: schemas.TopicIn):
+    """Open a forum topic in the channel's chat (a supergroup with topics)"""
+    try:
+        return {"topic_id": await service.create_topic(channel_id, data.title)}
     except ValueError as e:
         raise HTTPException(404, str(e))
 

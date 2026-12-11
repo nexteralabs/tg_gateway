@@ -20,7 +20,7 @@ async def create_prompt_endpoint(p: schemas.PromptIn):
             media_path=p.media_path,
             media_url=str(p.media_url) if p.media_url else None,
             options=p.options or [],
-            allow_text=p.allow_text,
+            topic_id=p.topic_id,
             callback_url=str(p.callback_url) if p.callback_url else None,
             correlation_id=p.correlation_id,
             ttl_sec=p.ttl_sec or 3600,
@@ -45,7 +45,7 @@ async def create_prompt_with_upload(
     channel_id: str = Form(None, description="Channel to use (defaults to '__system_prompt__')"),
     chat_id: str = Form(None, description="DEPRECATED: Use channel_id instead"),
     options: str = Form(None, description='JSON array of button options, e.g. \'["Yes", "No"]\''),
-    allow_text: bool = Form(False, description="Allow text responses via ID:prompt_id format"),
+    topic_id: int = Form(None, description="Forum topic to post into"),
     callback_url: str = Form(None, description="Webhook URL for response notifications"),
     correlation_id: str = Form(None, description="Your reference ID for this prompt"),
     ttl_sec: int = Form(3600, description="Time-to-live in seconds"),
@@ -74,7 +74,7 @@ async def create_prompt_with_upload(
             media_path=None,  # File uploads don't use media_path
             media_url=media_url,  # Store URL in DB if provided
             options=parsed_options or [],
-            allow_text=allow_text,
+            topic_id=topic_id,
             callback_url=callback_url,
             correlation_id=correlation_id,
             ttl_sec=ttl_sec,

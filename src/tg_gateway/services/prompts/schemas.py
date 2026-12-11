@@ -36,8 +36,9 @@ class PromptIn(BaseModel):
         description="Button options for quick responses (max 10, each max 64 chars)",
         examples=[["Approve", "Reject"], ["Yes", "No", "Maybe"]],
     )
-    allow_text: bool = Field(
-        default=False, description="Allow text responses via ID:prompt_id format"
+    topic_id: int | None = Field(
+        default=None,
+        description="Forum topic to post into (one topic per discussion; see POST /channels/{id}/topics)",
     )
     callback_url: str | None = Field(
         default=None,

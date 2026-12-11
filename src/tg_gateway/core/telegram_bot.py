@@ -61,6 +61,7 @@ async def post_prompt_to_chat(
     options: list[str] | None,
     target_chat_id: str | int,
     bot_token: str | None = None,  # NEW parameter - defaults to config token
+    topic_id: int | None = None,  # forum topic of the discussion
 ) -> int:
     """Post prompt to Telegram chat with optional buttons and media.
 
@@ -111,7 +112,7 @@ async def post_prompt_to_chat(
 
     # Send message with retry logic
     msg = await _send_telegram_message_with_retry(
-        current_bot, target_chat_id, text, media_to_send, kb
+        current_bot, target_chat_id, text, media_to_send, kb, topic_id
     )
 
     async for aconn in get_conn():
@@ -127,7 +128,7 @@ async def post_prompt_to_chat(
     reraise=True,
 )
 async def _send_telegram_message_with_retry(
-    bot, target_chat_id, text, media: str | bytes | None, kb
+    bot, target_chat_id, text, media: str | bytes | None, kb, topic_id: int | None = None
 ):
     """
     Send message to Telegram with retry logic.
@@ -144,12 +145,22 @@ async def _send_telegram_message_with_retry(
 
             photo = BufferedInputFile(media, filename="image.jpg")
             return await bot.send_photo(
-                chat_id=target_chat_id, photo=photo, caption=text, reply_markup=kb
+                chat_id=target_chat_id,
+                photo=photo,
+                caption=text,
+                reply_markup=kb,
+                message_thread_id=topic_id,
             )
         else:
             # URL string
             return await bot.send_photo(
-                chat_id=target_chat_id, photo=media, caption=text, reply_markup=kb
+                chat_id=target_chat_id,
+                photo=media,
+                caption=text,
+                reply_markup=kb,
+                message_thread_id=topic_id,
             )
     else:
-        return await bot.send_message(chat_id=target_chat_id, text=text, reply_markup=kb)
+        return await bot.send_message(
+            chat_id=target_chat_id, text=text, reply_markup=kb, message_thread_id=topic_id
+        )

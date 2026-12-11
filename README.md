@@ -124,10 +124,17 @@ When the user replies in Telegram, TG-Gateway forwards it to your `callback_url`
 {
   "type": "telegram.message.created",
   "channel_id": "finance-bot",
+  "telegram_chat_id": "-1001234567890",
+  "topic_id": null,
+  "message_id": 812,
   "from": "alice",
   "text": "Looks good, go ahead and publish."
 }
 ```
+
+In a supergroup with topics, keep each discussion in its own topic: `POST /channels/{id}/topics
+{"title": "..."}` returns a `topic_id`; pass it to `/send` and `/v1/prompts`. A reply written in
+that topic arrives with its `topic_id`, and so does a button answer's prompt callback.
 
 TG-Gateway handles all the long-polling internally — no public-facing webhook URL required.
 
@@ -137,7 +144,8 @@ TG-Gateway handles all the long-polling internally — no public-facing webhook 
 
 | Feature | Detail |
 |---------|--------|
-| **Interactive prompts** | Inline keyboard buttons + free-text replies (`ID:#123 answer`) |
+| **Interactive prompts** | Inline keyboard buttons; a plain reply goes to the channel's callback |
+| **Forum topics** | One topic per discussion: open one, send and prompt into it, replies carry its `topic_id` |
 | **Signed callbacks** | HMAC-SHA256 `X-Signature` header on every outbound webhook |
 | **Multi-channel routing** | Unlimited channels, each with its own bot token |
 | **Media support** | Attach images via URL, file upload, or local path |
@@ -268,7 +276,7 @@ if not verify_signature(raw_body, request.headers["X-Signature"], CALLBACK_SIGNI
 | `text` | `string` | Message text (max 4096 chars) |
 | `channel_id` | `string?` | Target channel (defaults to `__system_prompt__`) |
 | `options` | `string[]?` | Button labels (max 10, each max 64 chars) |
-| `allow_text` | `bool` | Accept `ID:#N answer` free-text replies |
+| `topic_id` | `int?` | Forum topic to post into |
 | `callback_url` | `string?` | Webhook URL for the answer |
 | `correlation_id` | `string?` | Your reference ID (returned in callback) |
 | `ttl_sec` | `int` | Prompt lifetime in seconds (default 3600, max 7 days) |
@@ -280,7 +288,8 @@ if not verify_signature(raw_body, request.headers["X-Signature"], CALLBACK_SIGNI
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/register-channel` | Register a channel and start polling |
-| `POST` | `/send` | Send a message via a channel's bot |
+| `POST` | `/send` | Send a message via a channel's bot (`topic_id` optional) |
+| `POST` | `/channels/{id}/topics` | Open a forum topic, returns `topic_id` |
 | `GET` | `/channels` | List active channels |
 | `DELETE` | `/channels/{id}` | Stop polling and deactivate a channel |
 

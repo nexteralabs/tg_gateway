@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Forum topics: `POST /channels/{id}/topics`; `topic_id` on `/send` and `/v1/prompts`; forwarded
+  messages carry `topic_id` and `message_id`; a button answer's callback carries `topic_id`.
+
+### Removed
+- The `ID:#123 answer` text replies and the `allow_text` prompt field. A plain reply goes to a
+  MESSAGE channel's callback.
+
 ## [0.1.12] - 2026-03-15
 
 ### Changed

@@ -69,7 +69,6 @@ async def _poll_loop(channel_id: str) -> None:
 
     bot = await get_bot_by_token(channel["bot_token"])
     offset = channel["last_update_id"]
-    chat_id = channel["telegram_chat_id"]
     channel_type = channel.get("channel_type", "MESSAGE")
 
     # Polling loop: while channel exists in DB as active
@@ -113,35 +112,33 @@ async def _poll_loop(channel_id: str) -> None:
 
                 # Handle messages (different behavior based on channel type)
                 elif update.message:
-                    msg = update.message
-
+                    # MESSAGE channels forward every message; PROMPT channels only take buttons.
                     if channel_type == "MESSAGE":
-                        # MESSAGE channels: Forward to app callback
-                        from_user = "unknown"
-                        if msg.from_user:
-                            from_user = (
-                                msg.from_user.username
-                                or msg.from_user.first_name
-                                or f"user_{msg.from_user.id}"
-                            )
-
-                        message_event = {
-                            "type": "telegram.message.created",
-                            "channel_id": channel_id,
-                            "telegram_chat_id": chat_id,
-                            "from": from_user,
-                            "text": msg.text or "",
-                        }
-
-                        await service.forward_to_callback(channel, message_event)
-
-                    elif channel_type == "PROMPT":
-                        # PROMPT channels: Check for text response pattern (ID:#123 response)
-                        await _handle_text_response(msg, bot)
+                        await _forward_message(channel, update.message)
 
         except Exception as exc:
             logger.warning("Polling error for channel %s: %s", channel_id, exc)
             await asyncio.sleep(5)
+
+
+async def _forward_message(channel: dict, msg) -> None:
+    """Forward a message to the channel's callback, with its topic when it was written in one."""
+    from_user = "unknown"
+    if msg.from_user:
+        from_user = msg.from_user.username or msg.from_user.first_name or f"user_{msg.from_user.id}"
+
+    await service.forward_to_callback(
+        channel,
+        {
+            "type": "telegram.message.created",
+            "channel_id": channel["channel_id"],
+            "telegram_chat_id": channel["telegram_chat_id"],
+            "topic_id": msg.message_thread_id if msg.is_topic_message else None,
+            "message_id": msg.message_id,
+            "from": from_user,
+            "text": msg.text or "",
+        },
+    )
 
 
 async def _handle_button_callback(callback_query, bot):
@@ -173,7 +170,11 @@ async def _handle_button_callback(callback_query, bot):
             username=callback_query.from_user.username,
         )
         if callback_info:
-            schedule_callback(callback_info["callback_url"], callback_info["payload"])
+            payload = {
+                **callback_info["payload"],
+                "topic_id": callback_query.message.message_thread_id,
+            }
+            schedule_callback(callback_info["callback_url"], payload)
 
     # Send popup notification (small notification at top of Telegram)
     await callback_query.answer(f"Selected: {label}")
@@ -187,37 +188,3 @@ async def _handle_button_callback(callback_query, bot):
         )
     except Exception:
         pass
-
-
-async def _handle_text_response(message, bot):
-    """Handle text responses (ID:#123 answer) for PROMPT channels"""
-    from ...services.prompts import models as prompt_models
-    import re
-
-    if not message.text:
-        return
-
-    # Check for ID:#123 pattern
-    ID_REPLY_RE = re.compile(r"^ID\s*[:#-]?\s*(#?\w+)\s+(.+)$", re.IGNORECASE)
-    match = ID_REPLY_RE.match(message.text.strip())
-
-    if not match:
-        return
-
-    prompt_id, reply_text = match.group(1), match.group(2)
-
-    # Mark as answered and schedule callback if applicable
-    async for conn in get_conn():
-        callback_info = await prompt_models.mark_answered(
-            conn,
-            prompt_id,
-            answer_type="text",
-            value=reply_text,
-            user_id=message.from_user.id if message.from_user else None,
-            username=message.from_user.username if message.from_user else None,
-        )
-        if callback_info:
-            schedule_callback(callback_info["callback_url"], callback_info["payload"])
-
-    # Send confirmation
-    await message.reply(f"Recorded answer for ID:{prompt_id}")
