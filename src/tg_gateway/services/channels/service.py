@@ -8,7 +8,7 @@ import httpx
 from ...core.db import get_conn
 from ...core.telegram_bot import get_bot_by_token
 from ...core.config import settings
-from ...core.util import resolve_callback_url, validate_callback_url
+from ...core.util import escape_stray_html, resolve_callback_url, validate_callback_url
 from . import models
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,9 @@ async def send_to_channel(channel_id: str, text: str, topic_id: int | None = Non
     channel = await _channel(channel_id)
     bot = await get_bot_by_token(channel["bot_token"])
     await bot.send_message(
-        chat_id=channel["telegram_chat_id"], text=text, message_thread_id=topic_id
+        chat_id=channel["telegram_chat_id"],
+        text=escape_stray_html(text),
+        message_thread_id=topic_id,
     )
 
 

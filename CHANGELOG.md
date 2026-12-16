@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Forum topics: `POST /channels/{id}/topics`; `topic_id` on `/send` and `/v1/prompts`; forwarded
   messages carry `topic_id` and `message_id`; a button answer's callback carries `topic_id`.
 
+### Fixed
+- Text with a `<` that is not a Telegram HTML tag (`<order-id>`, `5 < 10`) is escaped in prompts,
+  photo captions and `/send`, instead of being refused by Telegram and answered with a 500.
+
 ### Removed
 - The `ID:#123 answer` text replies and the `allow_text` prompt field. A plain reply goes to a
   MESSAGE channel's callback.

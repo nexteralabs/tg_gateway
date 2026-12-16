@@ -2,12 +2,27 @@ import hmac
 import hashlib
 import ipaddress
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
 from tenacity import retry, wait_exponential_jitter, stop_after_attempt
 from .config import settings
 
 _IN_DOCKER = os.path.exists("/.dockerenv")
+
+# A "<" that does not open or close a tag Telegram supports
+# (https://core.telegram.org/bots/api#html-style)
+_STRAY_LT = re.compile(
+    r"<(?!/?(?:b|strong|i|em|u|ins|s|strike|del|code|pre|a|span|blockquote"
+    r"|tg-spoiler|tg-emoji|tg-time)(?:\s[^<>]*)?>)",
+    re.IGNORECASE,
+)
+
+
+def escape_stray_html(text: str) -> str:
+    """Escape each "<" that is not part of a Telegram HTML tag: Telegram refuses the whole
+    message otherwise. Supported tags and already escaped text are left as they are."""
+    return _STRAY_LT.sub("&lt;", text)
 
 
 def resolve_callback_url(url: str) -> str:
