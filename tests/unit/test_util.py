@@ -9,6 +9,7 @@ import pytest
 from tg_gateway.core.config import settings
 from tg_gateway.services.prompts.models import parse_prompt_id
 from tg_gateway.core.util import (
+    escape_stray_html,
     resolve_callback_url,
     sign_body,
     validate_callback_url,
@@ -205,3 +206,41 @@ class TestValidateMediaPath:
         outside = "/etc/passwd"
         with pytest.raises(ValueError):
             validate_media_path(outside)
+
+
+# ---------------------------------------------------------------------------
+# escape_stray_html
+# ---------------------------------------------------------------------------
+
+
+class TestEscapeStrayHtml:
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("order <order-id> is late", "order &lt;order-id> is late"),
+            ("disk < 5 GB", "disk &lt; 5 GB"),
+            ("<b>Order</b> for <customer>", "<b>Order</b> for &lt;customer>"),
+            ("line<br>break", "line&lt;br>break"),
+            ("cut off <b", "cut off &lt;b"),
+            ("<", "&lt;"),
+        ],
+    )
+    def test_stray_bracket_is_escaped(self, text, expected):
+        assert escape_stray_html(text) == expected
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "plain text",
+            "",
+            "<b>bold</b> <i>italic</i> <code>x</code>",
+            '<a href="https://example.com/?a=1">link</a>',
+            '<span class="tg-spoiler">s</span> <tg-spoiler>s</tg-spoiler>',
+            '<pre><code class="language-python">x</code></pre>',
+            "<blockquote expandable>q</blockquote>",
+            '<tg-time unix="1647531900" format="r">22:45</tg-time>',
+            "already escaped &lt;order-id&gt; &amp; more",
+        ],
+    )
+    def test_supported_tags_and_escaped_text_are_unchanged(self, text):
+        assert escape_stray_html(text) == text

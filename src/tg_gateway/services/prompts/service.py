@@ -1,7 +1,7 @@
 """Business logic for prompt domain"""
 
 from ...core.db import get_conn
-from ...core.util import validate_media_path, validate_callback_url
+from ...core.util import escape_stray_html, validate_media_path, validate_callback_url
 from . import models
 
 
@@ -87,7 +87,13 @@ async def create_and_post_prompt(
 
     # Post to Telegram using channel's bot
     message_id = await post_prompt_to_chat(
-        prompt_id, text, media_to_send, options, target_chat, bot_token, topic_id
+        prompt_id,
+        escape_stray_html(text),
+        media_to_send,
+        options,
+        target_chat,
+        bot_token,
+        topic_id,
     )
 
     # The row was read at INSERT time, before the Telegram message existed, so its
